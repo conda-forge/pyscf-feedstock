@@ -80,7 +80,9 @@ requirements:
   host:
     - if: win
       then: mkl
-      else: libblas
+      else:
+        - libblas
+        - liblapack
     - libcint
     - libxc-c >=6,<8
     - if: linux
