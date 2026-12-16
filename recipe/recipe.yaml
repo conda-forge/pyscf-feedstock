@@ -93,7 +93,6 @@ requirements:
     - pip
     - python
     - setuptools
-    - xcfun ==2.1.1
   run:
     - if: win
       then: psutil
