@@ -130,7 +130,7 @@ tests:
             - pytest
             - pytest-cov
             - if: win  # pin MKL to older version or pin failing linalg test
-              then: mkl ==2026.1.*
+              then: mkl 2026.1.*
         files:
           source:
             - .coveragerc
