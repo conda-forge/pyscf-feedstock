@@ -1,7 +1,7 @@
 context:
   version: "2.15.1"
   touch_is_freethreading: ${{ is_freethreading }}
-  build_num: 0
+  build_num: 1
   mlevel: ${{ (microarch_level | int) if microarch_level else 0 }}
   use_fast_math: ${{ linux and x86_64 and match(c_stdlib_version, ">=2.28") }}
 
@@ -37,7 +37,7 @@ build:
             - export CFLAGS="${CFLAGS} -march=x86-64-v4"
             - export CXXFLAGS="${CXXFLAGS} -march=x86-64-v4"
             - export CPPFLAGS="${CPPFLAGS} -march=x86-64-v4"
-        - export CMAKE_CONFIGURE_ARGS="${CMAKE_ARGS} -DBLAS_LIBRARIES=lapack;blas -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DBUILD_LIBCINT=OFF -DBUILD_LIBXC=OFF -DBUILD_XCFUN=OFF -DCMAKE_VERBOSE_MAKEFILE=ON -LAH"
+        - export CMAKE_CONFIGURE_ARGS="${CMAKE_ARGS} -DBLAS_LIBRARIES=lapack;blas -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DBUILD_LIBCINT=OFF -DBUILD_LIBXC=OFF -DBUILD_XCFUN=OFF -DENABLE_XCFUN=OFF -DCMAKE_VERBOSE_MAKEFILE=ON -LAH"
         - export CMAKE_BUILD_PARALLEL_LEVEL=${CPU_COUNT}
         - ${{ PYTHON }} -m pip install . -vv
     - if: win
@@ -49,7 +49,7 @@ build:
         - set CMAKE_BUILD_PARALLEL_LEVEL=4
         - set LDFLAGS=%LDFLAGS% -L%LIBRARY_PREFIX%\bin
         - python -c "import glob, shutil, os; src=glob.glob(os.path.join(os.environ['PREFIX'], 'Library', 'bin', 'mkl_rt*.dll')); dst=os.path.join(os.environ['PREFIX'], 'Library', 'lib', 'libmkl_rt.a'); shutil.copy(src[0], dst) if src else None"
-        - set CMAKE_CONFIGURE_ARGS=%CMAKE_ARGS% -DBLAS_LIBRARIES=mkl_rt -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=%LIBRARY_PREFIX% -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DBUILD_LIBCINT=OFF -DBUILD_LIBXC=OFF -DBUILD_XCFUN=OFF -LAH
+        - set CMAKE_CONFIGURE_ARGS=%CMAKE_ARGS% -DBLAS_LIBRARIES=mkl_rt -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=%LIBRARY_PREFIX% -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DBUILD_LIBCINT=OFF -DBUILD_LIBXC=OFF -DENABLE_XCFUN=OFF -DBUILD_XCFUN=OFF -LAH
         - call %PYTHON% -m pip install . -vv
 
 requirements:
@@ -80,7 +80,9 @@ requirements:
   host:
     - if: win
       then: mkl
-      else: libblas
+      else:
+        - libblas
+        - liblapack
     - libcint
     - libxc-c >=6,<8
     - if: linux
@@ -93,7 +95,6 @@ requirements:
     - pip
     - python
     - setuptools
-    - xcfun ==2.1.1
   run:
     - if: win
       then: psutil
@@ -115,7 +116,7 @@ tests:
           imports:
             - pyscf
             - pyscf.dft
-            # Tests LIBXC and XCFUN
+            # Tests LIBXC
           python_version:
             - ${{ python_min }}.*
             - "*"
@@ -128,6 +129,8 @@ tests:
             - pip
             - pytest
             - pytest-cov
+            - if: win  # pin MKL to older version or pin failing linalg test
+              then: mkl 2026.1.*
         files:
           source:
             - .coveragerc
